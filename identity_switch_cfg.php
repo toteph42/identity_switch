@@ -10,12 +10,12 @@ declare(strict_types=1);
 
 class identity_switch_cfg extends identity_switch_prefs
 {
-	static protected $config = [];					// configuration array
-    static protected $cache = null;					// cache handler
+	static protected $_defaults = [];				// defaults configuration array
+    static protected $_cache = null;				// cache handler
 
 	const TABLE = 'identity_switch';				// where to store data in $_SESSION
 
-	// special variables stored on RiundCube to cover paralel AJAX-Requests
+	// special variables stored in RundCube to cover parallel AJAX-Requests
 	const VOLATILE = [ '_unseen', '_checked', '_notify' ];
 
 	// log levels
@@ -39,62 +39,53 @@ class identity_switch_cfg extends identity_switch_prefs
 
 		$rc = rcmail::get_instance();
 
-		// first load default config
-		self::_load_cfg();
+		// load default config
+		foreach ( [ 'defaults.inc.php', 'config.inc.php' ] as $file)
+		{
+			parent::load_config($file);
+			self::$_defaults = array_replace_recursive(self::$_defaults, $rc->config->get('identity_switch.config', []));
+		}
 
 		// save global configuration parameters
-		foreach (self::$config as $nam => $set)
+		foreach (self::$_defaults as $key => $arr)
 		{
-			if (!is_array($set))
+			if (!is_array($arr))
 			{
 				self::write_log(__FILE__, __LINE__, self::LVL_ERROR,
-							   'Only arrays were allowed in "identity_switch.config" - stopping execution');
+							   'Only arrays were allowed in "identity_switch" config files - stopping execution');
 				exit();
 			}
-			foreach ($set as $k => $v)
+			foreach ($arr as $k => $v)
+			{
 				if (substr($k, 0, 4) == 'cfg_')
 				{
 					self::set('cfg', substr($k, 4), $v);
-					unset(self::$config[$nam][$k]);
+					unset(self::$_defaults[$key][$k]);
 				} elseif (substr($k, 0, 4) != 'isw_')
-					unset(self::$config[$nam][$k]);
+					unset(self::$_defaults[$key][$k]);
+			}
 		}
 
-		// load identity parameter for default identity
+		// load identity configuration for default identity
 		$r = $rc->user->get_identity();
 		if (!isset($r['email']))
 		{
-			self::write_log(__FILE__, __LINE__, self::LVL_ERROR, 'Cannot catch default user email - stopping execution');
+			self::write_log(__FILE__, __LINE__, self::LVL_ERROR,
+							'Cannot catch default user email - stopping execution');
 			exit();
 		}
-		self::get_cfg(0, $r['email']);
+		self::get_config(0, $r['email']);
 
-		// load all other known identities
+		// load preferences for all other known identities
 		$iid = self::get('cfg', 'iid');
 		$sql = 'SELECT `identity_id`, `email`'.
 			   ' FROM '.$rc->db->table_name('identities', true).
 			   ' WHERE `user_id` = ? AND `del` = 0';
 		$q   = $rc->db->query($sql, $rc->user->ID);
 		while ($rec = $rc->db->fetch_assoc($q))
-			// skip default identity and alll "non" identiy_switch entries
+			// skip default identity
 			if ((int)$rec['identity_id'] != $iid)
-				self::get_cfg((int)$rec['identity_id'], $rec['email']);
-	}
-
-	/**
-	 * 	Load default configuration
-	 */
-	private function _load_cfg(): void {
-
-		// load configuration
-		$rc = rcmail::get_instance();
-
-		// first load default config
-		foreach ( [ 'defaults.inc.php', 'config.inc.php' ] as $file)
-		{
-			parent::load_config($file);
-			self::$config = array_merge(self::$config, $rc->config->get('identity_switch.config', []));
-		}
+				self::get_config((int)$rec['identity_id'], $rec['email']);
 	}
 
 	/**
@@ -104,21 +95,21 @@ class identity_switch_cfg extends identity_switch_prefs
 	 * 	@param 	string $email
 	 *  @return array $rec
 	 */
-	protected function get_cfg(int $iid, string $email): array {
+	protected function get_config(int $iid, string $email): array {
 
 		$rc = rcmail::get_instance();
 
 		// load default configuration?
 		if (!$iid)
 		{
-			$r   = $rc->user->get_identity();
-			$iid = (int)$r['identity_id'];
+			$cfg = $rc->user->get_identity();
+			$iid = (int)$cfg['identity_id'];
 			self::set('cfg', 'iid', $iid);							// save active identity id
 			self::set('cfg', 'default_iid', $iid);					// save default identity
 			self::set('cfg', 'init', false);						// initial new mail check performed
 
 			// set the proper default user data
-			self::set($iid, 'isw_label', $r['name']);
+			self::set($iid, 'isw_label', $cfg['name']);
 			self::set($iid, 'isw_imap_user', $_SESSION['username']);
 			self::set($iid, 'isw_imap_pass', $_SESSION['password']);
 			self::set($iid, 'isw_imap_host', $_SESSION['storage_host']);
@@ -126,69 +117,79 @@ class identity_switch_cfg extends identity_switch_prefs
 			self::set($iid, 'isw_imap_auth', $_SESSION['storage_ssl']);
 			self::set($iid, 'isw_imap_language', '');
 			self::set($iid, 'isw_refresh_interval', $rc->config->get('refresh_interval'));
-		} elseif (!isset(self::$config['*']))
-			self::_load_cfg();
+			self::set($iid, 'isw_smtp_host', $rc->config->get('smtp_host'));
+		}
 
 		// load preferences
-		self::load_cfg($iid, $email);
+		self::_create_config($iid, $email);
 
-		$rec = self::get($iid);
+		$conf = self::get($iid);
 
-		// 3.0.20 ->
+		// 3.1 patch to rename some variables ->
 		$chg = false;
 		foreach ( [ 'isw_imap_ssl', 'isw_smtp_ssl' ] as $k)
 		{
-			if (isset($rec[$k]))
+			if (isset($conf[$k]))
 			{
 				$k1 = substr($k, 0, 9).'auth';
-				self::set($iid, $k1, $rec[$k1] = $rec[$k]);
+				self::set($iid, $k1, $conf[$k1] = $conf[$k]);
 				foreach ([ $k, substr($k, 0, 9).'auth_pw' ] as $k)
 				{
 					self::del($iid, $k);
-					unset($rec[$k]);
+					unset($conf[$k]);
 					$chg = true;
 				}
 			}
 		}
 		foreach ([ 'isw_gssapi_context', 'isw_gssapi_cn' ] as $k)
 		{
-			self::del($iid, $k);
-			unset($rec[$k]);
+			if (isset($conf[$k]))
+			{
+				self::del($iid, $k);
+				unset($conf[$k]);
+				$chg = true;
+			}
+		}
+		// 3.1.1
+		if (empty($conf['isw_imap_delimiter']))
+		{
+			self::set($iid, 'isw_imap_delimiter', '.');
 			$chg = true;
 		}
 		if ($chg)
-			self::save_cfg($iid);
-		// <- 3.0.20
+			self::save_config($iid);
+		// <- 3.1
 
-		return $rec;
+		return $conf;
 	}
 
 	/**
-	 * 	Load configuration into identity_switch cache
+	 * 	Create configuration for an identity
 	 *
 	 * 	@param int $iid
 	 * 	@param string $email
 	 */
-	protected function load_cfg(int $iid, string $email): void
+	private function _create_config(int $iid, string $email): void
 	{
 		$rc = rcmail::get_instance();
 
-		$cfg = self::$config['*'];
+		$cfg = self::$_defaults['*'];
 		$txt = 'catch all';
-		if (isset(self::$config[$email]))
+		if (isset(self::$_defaults[$email]))
 		{
-			$cfg = array_merge($cfg, self::$config[$email]);
+			$cfg = array_merge($cfg, self::$_defaults[$email]);
 			$txt = 'full';
 		}
 		// get domain of identity
-		elseif (($p = strstr($email, '@')) && ($dom = substr($p, 1)) && isset(self::$config[$dom]))
+		elseif (($p = strstr($email, '@')) && ($dom = substr($p, 1)) && isset(self::$_defaults[$dom]))
 		{
-			$cfg = array_merge($cfg, self::$config[$dom]);
+			$cfg = array_merge($cfg, self::$_defaults[$dom]);
 			$txt = 'domain';
 		}
 		self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
 						sprintf('%03d', $iid).': Applying predefined configuration - '.$txt.' match.');
 
+		// save default $iid
 		$did = self::get('cfg', 'default_iid');
 
 		foreach ($cfg as $k => $v)
@@ -202,27 +203,12 @@ class identity_switch_cfg extends identity_switch_prefs
 				continue;
 
 			// load RoundCube default?
+			// we'll cannot use rcube_config, since RoundCube merges in user preferences and they may
+			// override system defaults (e.g. refresh_interval). So we take default value from default identity
 			if ($v == 'default')
-			{
-				switch ($k)
-				{
-				case 'isw_imap_host':
-				case 'isw_imap_auth':
-				case 'isw_imap_port':
-				case 'isw_imap_user':
-				case 'isw_imap_pass':
-				case 'isw_imap_language':
-					$v = self::get($did, $k);
-					break;
-
-				default:
-					$v = $rc->config->get(substr($k, 4));
-					break;
-				}
-			}
-
+				$v = self::get($did, $k);
 			// encrypt passwords
-			if (strpos($k, 'pass') && $v != '%p')
+			elseif (strpos($k, 'pass') && $v != '%p')
 				$v = $rc->encrypt($v);
 
 			// split host names
@@ -232,7 +218,7 @@ class identity_switch_cfg extends identity_switch_prefs
 				if (strpos((string)$v, ':') > 0)
 					$t = rcube_utils::parse_host_uri($v);
 				else
-					$t = [ $v, $rc->config->get($k.'ssl'), $rc->config->get($k.'port') ];
+					$t = [ $v, self::get($did, $k.'auth'), self::get($did, $k.'port') ];
 				self::set($iid, $k.'host', $t[0]);
 				self::set($iid, $k.'auth', $t[1]);
 				self::set($iid, $k.'port', $t[2]);
@@ -240,43 +226,58 @@ class identity_switch_cfg extends identity_switch_prefs
 				self::set($iid, $k, $v);
 		}
 
-		// any configuration saved?
+		// override saved configuration
 		$sql = ' SELECT `identity_switch_prefs`'.
 			   ' FROM '.$rc->db->table_name('identities', true).
 			   ' WHERE `identity_id` = ? AND `user_id` = ?';
 		$q   = $rc->db->query($sql, $iid, $rc->user->ID);
 		if (($r = $rc->db->fetch_assoc($q)) && isset($r['identity_switch_prefs']))
 		{
-			$prefs = (array)json_decode($r['identity_switch_prefs']);
-			if (isset($prefs['isw_label']) && $prefs['isw_label'] <> '')
+			foreach ((array)json_decode($r['identity_switch_prefs'], true) as $k => $v)
 			{
-				foreach ($prefs as $k => $v)
-					self::set($iid, $k, is_object($v) ? (array)$v : $v);
-				self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
-								sprintf('%03d', $iid).': Updating configuration with saved data');
+				self::set($iid, $k, $v);
+				if (is_array($v))
+				{
+					foreach ($v as $k1 => $v1)
+						self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
+										sprintf('%03d', $iid).': Updating configuration "['.$k.']['.$k1.'] = "'.$v1.'"');
+				} else
+					self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
+								sprintf('%03d', $iid).': Updating configuration "'.$k.'" = "'.$v.'"');
 			}
 		}
 	}
 
 	/**
-	 * Save configuration
+	 * 	Save configuration
 	 *
-	 * @param int $iid
+	 * 	@param int $iid
 	 */
-	protected function save_cfg(int $iid): void
+	protected function save_config(int $iid): void
 	{
-		$rc = rcmail::get_instance();
+		$rc  = rcmail::get_instance();
 
 		$sql = 'UPDATE '.$rc->db->table_name('identities', true).
 			   ' SET `identity_switch_prefs` = ? '.
 			   ' WHERE `identity_id` = ? AND `user_id` = ?';
 
 		$prefs = self::get($iid);
-		foreach ($prefs as $k => $v)
-			// delete internal temporary parameters
-			if (substr($k, 0, 1) == '_')
-				unset($prefs[$k]);
-		$v;
+		// any label available?
+		if (!$prefs['isw_label'] || $prefs['isw_label'] == '')
+			$prefs = null;
+		else {
+			// delete default preferences
+			$diid = self::get('cfg', 'default_iid');
+			if ($iid != $diid)
+				$prefs = @array_diff_assoc($prefs, self::get($diid));
+			// be sure to delete all internal temporary parameters
+			foreach ($prefs as $k => $v)
+			{
+				if (substr($k, 0, 1) == '_')
+					unset($prefs[$k]);
+			}
+			$v;
+		}
 		$q = $rc->db->query($sql, json_encode($prefs), $iid, $rc->user->ID);
 		if ($rc->db->affected_rows($q) === false)
 			$this->write_log(__FILE__, __LINE__, self::LVL_ERROR, sprintf('%03d', $iid).': Error saving data');
@@ -325,7 +326,7 @@ class identity_switch_cfg extends identity_switch_prefs
 		    return self::cache_read($sect)[$var];
 
 		// get variable?
-		if ($sect && $var && isset($_SESSION[self::TABLE][$sect][$var]))
+		if ($sect && $var && array_key_exists($var, $_SESSION[self::TABLE][$sect]))
 			return $_SESSION[self::TABLE][$sect][$var];
 
 		// get section?
@@ -425,10 +426,10 @@ class identity_switch_cfg extends identity_switch_prefs
 	protected function cache_read(int $iid): array
 	{
 		// allocate cache handler
-		if (!self::$cache)
-	    	self::$cache = rcmail::get_instance()->get_cache('identity_switch', self::get('cfg', 'cache'), 86400, true);
+		if (!self::$_cache)
+	    	self::$_cache = rcmail::get_instance()->get_cache('identity_switch', self::get('cfg', 'cache'), 86400, true);
 
-		$v = self::$cache->get(self::cache_key($iid));
+		$v = self::$_cache->get(self::cache_key($iid));
 	    return array_merge([ '_unseen' => 0, '_checked' => 0, '_notify' => false ],
 	                       is_array($v) ? $v : [] );
 	}
@@ -444,7 +445,7 @@ class identity_switch_cfg extends identity_switch_prefs
 	{
 	    $v       = $this->cache_read($iid);
 	    $v[$var] = $val;
-	    self::$cache->set($this->cache_key($iid), $v);
+	    self::$_cache->set($this->cache_key($iid), $v);
 	}
 
 	/**

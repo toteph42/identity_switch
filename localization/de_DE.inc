@@ -26,7 +26,7 @@ $labels['isw.notify.err.autoplay'] = 'Kann Musik nicht abspielen!'."\r\n".
 $labels['isw.notify.err.notification'] = 'Kann Benachrichtigung nicht senden!.'."\r\n".
 					 'Bitte überprüfen Sie die Einstellungen der "Benachrichtigungen" für diese Seite in Ihrem Browser.';
 
-$labels['isw.hide.prefs'] = 'Einstellung werden aufgrund der Plugin-Konfiguration nicht angezeigt.';
+$labels['isw.hide.prefs'] = 'Die Einstellungen werden aufgrund der Plugin-Konfiguration nicht angezeigt.';
 
 $labels['idsw.imap.caption'] = 'IMAP';
 $labels['idsw.imap.user'] = 'Benutzername';

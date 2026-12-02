@@ -328,7 +328,7 @@ class identity_switch extends identity_switch_cfg
 			if ($key == 'smtp_host')
 			{
 				$host = (string)$rec[$int];
-				if (isset($rec['isw_smtp_auth']) && $rec['isw_smtp_auth'] != 'none')
+				if (!empty($rec['isw_smtp_auth']))
 					$host = $rec['isw_smtp_auth'].'://'.$host;
 				if (isset($rec['isw_smtp_port']))
 					$host .= ':'.$rec['isw_smtp_port'];

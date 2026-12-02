@@ -1,5 +1,22 @@
 # Changelog identity switch plugin
 
+## Release 3.1.1
+
+* Only identity specific settings were saved (deleting all default settings before saving)
+* On loading identity preferences during startup, defaults were added for each identity
+* README.MD revised
+* Fixed error using json_decode() during loading of configuration data
+* Deleteing all configuration data, when no isw_labelis defined
+* Added how to override global configuration parameters in 'config.inc.php'
+* New configuration parameter 'isw_show_all_prefs'
+* Bug fixed when entering only variable name im complex view
+* Bug fixed when loading default variable with a value of null
+* Loading defaults from default identity ignoring user preferences
+* Using array_replace_recursive() indtead of array_merge() when loading configurations files to proper override sections specified
+* Fixed issue #096
+* Fixed issue #100
+* Fixed issue #101
+
 ## Release 3.1.0
 
 * Fixed localization problem for english translation

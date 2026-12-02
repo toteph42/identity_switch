@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 class identity_switch_prefs extends rcube_plugin
 {
-
 	/*
 	 * 	Test cases for input parser
 	 *
@@ -70,12 +69,12 @@ class identity_switch_prefs extends rcube_plugin
 		{
 			$hidden = 0;
 			$iid = (int)$args['record']['identity_id'];
-	       	if (!is_array($rec = identity_switch_cfg::get($iid, null, false)))
+	       	if (!is_array($prefs = identity_switch_cfg::get($iid, null, false)))
 	       	{
-	       		$val = '';
-	       		$rec = identity_switch_cfg::get_cfg($iid, $args['record']['email']);
+	       		$val   = '';
+	       		$prefs = identity_switch_cfg::get_config($iid, $args['record']['email']);
 	       	} else
-	       		$val = $rec['isw_label'];
+	       		$val = $prefs['isw_label'];
 		} else
 		{
 			$hidden = 1;
@@ -105,11 +104,9 @@ class identity_switch_prefs extends rcube_plugin
 	    if ($hidden)
 	    	return $args;
 
-        // configuration string
-		$cfg = '';
-
-	    switch ($typ = identity_switch_cfg::get('cfg', 'typ')) {
-		case 1: 												// simple view
+ 	    switch ($typ = identity_switch_cfg::get('cfg', 'typ')) {
+	    // simple view
+		case 1:
 			$authImap = new html_select([ 'name' => "_isw_imap_auth" ]);
 			$authImap->add($this->gettext('idsw.imap.auth.none'), 'none');
 			$authImap->add($this->gettext('idsw.imap.auth.ssl'), 'ssl');
@@ -125,19 +122,19 @@ class identity_switch_prefs extends rcube_plugin
 					'isw_imap_host'	 		=> [ 'label' => $this->gettext('idsw.imap.host'),
 											   'type'  => 'text', 'maxlength' => 64 ],
 					'isw_imap_auth' 		=> [ 'label' => $this->gettext('idsw.imap.auth'),
-											   'value' => $authImap->show($rec['isw_imap_auth']) ],
+											   'value' => $authImap->show($prefs['isw_imap_auth']) ],
 					'isw_imap_port' 		=> [ 'label' => $this->gettext('idsw.imap.port'),
 										  	   'type' => 'text', 'maxlength' => 5 ],
 					'isw_imap_delimiter'	=> [ 'label' => $this->gettext('idsw.imap.delimiter'),
 									  		   'type' => 'text', 'maxlength' => 1 ],
 				],
 			];
-			$args['record']['isw_imap_user'] 		= $rec['isw_imap_user'];
-	        $args['record']['isw_imap_pass']  		= strlen($rec['isw_imap_pass']) ?
-	        								  		  rcmail::get_instance()->decrypt($rec['isw_imap_pass']) : '';
-			$args['record']['isw_imap_host'] 		= $rec['isw_imap_host'];
-	        $args['record']['isw_imap_port'] 		= $rec['isw_imap_port'];
-	        $args['record']['isw_imap_delimiter'] 	= $rec['isw_imap_delimiter'];
+			$args['record']['isw_imap_user'] 		= $prefs['isw_imap_user'];
+	        $args['record']['isw_imap_pass']  		= strlen($prefs['isw_imap_pass']) ?
+	        								  		  rcmail::get_instance()->decrypt($prefs['isw_imap_pass']) : '';
+			$args['record']['isw_imap_host'] 		= $prefs['isw_imap_host'];
+	        $args['record']['isw_imap_port'] 		= $prefs['isw_imap_port'];
+	        $args['record']['isw_imap_delimiter'] 	= $prefs['isw_imap_delimiter'];
 
 			$authSmtp = new html_select([ 'name' => "_isw_smtp_auth" ]);
 			$authSmtp->add($this->gettext('idsw.smtp.auth.none'), 'none');
@@ -154,29 +151,41 @@ class identity_switch_prefs extends rcube_plugin
 		        	'isw_smtp_host'	 	=> [ 'label' => $this->gettext('idsw.smtp.host'),
 										   'type' => 'text', 'maxlength' => 64 ],
 					'isw_smtp_auth' 	=> [ 'label' => $this->gettext('idsw.smtp.auth'),
-										   'value' => $authSmtp->show($rec['isw_smtp_auth']) ],
+										   'value' => $authSmtp->show($prefs['isw_smtp_auth']) ],
 		        	'isw_smtp_port' 	=> [ 'label' => $this->gettext('idsw.smtp.port'),
 										   'type' => 'text', 'maxlength' => 5 ],
 				],
 			];
-	       	$args['record']['isw_smtp_user'] = $rec['isw_smtp_user'];
-	       	if ($rec['isw_smtp_pass'] == '%p')
-		        $args['record']['isw_smtp_pass'] = $rec['isw_smtp_pass'];
-	       	elseif (strlen($rec['isw_smtp_pass']))
-	       		$args['record']['isw_smtp_pass'] = rcmail::get_instance()->decrypt($rec['isw_smtp_pass']);
-			$args['record']['isw_smtp_host'] = $rec['isw_smtp_host'];
-	        $args['record']['isw_smtp_port'] = $rec['isw_smtp_port'];
+	       	$args['record']['isw_smtp_user'] = $prefs['isw_smtp_user'];
+	       	if ($prefs['isw_smtp_pass'] == '%p')
+		        $args['record']['isw_smtp_pass'] = $prefs['isw_smtp_pass'];
+	       	elseif (strlen($prefs['isw_smtp_pass']))
+	       		$args['record']['isw_smtp_pass'] = rcmail::get_instance()->decrypt($prefs['isw_smtp_pass']);
+			$args['record']['isw_smtp_host'] = $prefs['isw_smtp_host'];
+	        $args['record']['isw_smtp_port'] = $prefs['isw_smtp_port'];
 
 
-	        $args['isw_call'] = $rec;
+	        $args['isw_call'] = $prefs;
 	        $args = self::mailbox($args);
 	        $args = self::general($args);
 
-		case 2:													// complex view
-			if (is_array($rec = identity_switch_cfg::get($iid)))
-			    foreach ($rec as $k => $v)
-	        		$cfg .= self::show_val($k, $v);
-	        if ($typ == 1)
+	    // complex view
+		case 2:
+
+			// configuration string
+			$cfg = '';
+			// delete default preferences
+			$diid = identity_switch_cfg::get('cfg', 'default_iid');
+			if (!$prefs['isw_show_all_prefs'] && $iid != $diid)
+				$prefs = @array_diff_assoc($prefs, identity_switch_cfg::get($diid));
+
+			foreach ($prefs as $k => $v)
+			{
+				// skip internal temporary parameters
+				if (substr($k, 0, 1) !== '_')
+					$cfg .= self::show_val($k, $v);
+			}
+			if ($typ == 1)
 	        {
 	        	$t = new html_inputfield([ 'name' => '_isw_prefs', 'type' => 'hidden', 'value' => $cfg ]);
 	        	$args['form']['isw_prefs'] = [ 'name' => '', 'content' => $t->show() ];
@@ -192,12 +201,13 @@ class identity_switch_prefs extends rcube_plugin
 								   'style' 		=> 'border-style=inherit',
 								   'disabled' 	=> '0',
 								   'wrap' 		=> 'off',
-					]),
+ 					]),
 				];
 	        }
 	        break;
 
-		default:												// disabled
+	    // disabled
+		default:
 			$t = new html_textarea();
 			$args['form']['isw_prefs'] = [
 				'name'		=> rcube::Q($this->gettext('isw.used.prefs')),
@@ -330,11 +340,14 @@ class identity_switch_prefs extends rcube_plugin
 			}
 		} else
 		{
-			$prefs['isw_label'] = rcube_utils::get_input_value('_isw_label', rcube_utils::INPUT_POST);
-
 			if ($v = rcube_utils::get_input_value('_isw_prefs', rcube_utils::INPUT_POST))
+			{
+				$prefs = [];
 				foreach (explode("\n", $v) as $r)
 					self::get_val($prefs, $r);
+				$prefs = array_merge(identity_switch_cfg::get(identity_switch_cfg::get('cfg', 'iid')), $prefs);
+			}
+			$prefs['isw_label'] = rcube_utils::get_input_value('_isw_label', rcube_utils::INPUT_POST);
 
 			// simple view?
 			if (identity_switch_cfg::get('cfg', 'typ') == 1)
@@ -362,6 +375,7 @@ class identity_switch_prefs extends rcube_plugin
 						// delete transport security?
 						if (strpos($k, 'auth') && $v == 'none')
 							$v = '';
+						// convert refresh_interval to seconds
 						elseif (strpos($k, 'refresh'))
 							$v *= 60;
 						$prefs[$k] = $v;
@@ -373,17 +387,19 @@ class identity_switch_prefs extends rcube_plugin
 						   'isw_notification_desktop',
 						   'isw_notification_sound' ] as $k)
 					$prefs[$k] = rcube_utils::get_input_value('_'.$k, rcube_utils::INPUT_POST) == 1 ? true : false;
-			} else
-			{
+			} else {
+
 				// special password check
-				foreach ($prefs as $k => $v)
-					if (strpos($k, 'pass') !== false)
-					{
-						// swap old password?
-						if ($v == '●●●●●●●●')
-							$prefs[$k] = $passw[$k == 'isw_imap_pass' ? 0 : 1];
-					}
+				if (isset($prefs['isw_imap_pass']) && $prefs['isw_imap_pass'] == '●●●●●●●●')
+					$prefs['isw_imap_pass'] = $passw[0];
+				if (isset($prefs['isw_smtp_pass']) && $prefs['isw_smtp_pass'] == '●●●●●●●●')
+					$prefs['isw_smtp_pass'] = $passw[1];
+
 			}
+
+			// imap_delimiter not allowed to be blank
+			if (empty($prefs['isw_imap_delimiter']))
+				$prefs['isw_imap_delimiter'] = '.';
 		}
 
 		// replace preferences
@@ -391,8 +407,8 @@ class identity_switch_prefs extends rcube_plugin
 		ksort($prefs);
 		identity_switch_cfg::set($iid, $prefs);
 
-		// save user preferences
-		identity_switch_cfg::save_cfg($iid);
+		// save user configuration
+		identity_switch_cfg::save_config($iid);
 
 		return $args;
 	}
@@ -423,7 +439,7 @@ class identity_switch_prefs extends rcube_plugin
 	/**
 	 * 	Get value
 	 *
-	 * 	@param array $prefs
+	 * 	@param array &$prefs
 	 * 	@param string $row
 	 */
 	private function get_val(array &$prefs, string $row): void
@@ -466,7 +482,7 @@ class identity_switch_prefs extends rcube_plugin
 		// get key and value
 		list($k, $v) = explode(' =', $row);
 		$k = trim($k, " \t");
-		$v = rtrim($v, " ;\n\r");
+		$v = rtrim((string)$v, " ;\n\r");
 		$v = self::chk_type(trim($v, " '"));
 
 		// special password check

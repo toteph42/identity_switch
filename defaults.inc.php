@@ -9,11 +9,10 @@
 $config['identity_switch.config'] = [
 
  	// If you want to use your own configuration, copy this file to config.inc.php
-	// Please note:
-	// - If you specify 'default', configuration from RoundCube is used.
 
 	// Catch all. This defines default configuration values for all identities,
-	// If specify your own "catch all" in config.inc.php, it will override this section.
+	// If specify your own "catch all" in config.inc.php, the settings provided there will override settings
+	// from section below.
 	'*' => [
 
 		// General configuration parameters which will be handled by plugin
@@ -22,7 +21,7 @@ $config['identity_switch.config'] = [
 		// Default is 5 times.
 		'cfg_retries' 				=> 5,
 
-		// Specify number of microseconds between each new mail check.
+		// Specify number of microseconds between each new mail check attempt.
 		// Default is 333 micoseconds.
 		'cfg_delay'					=> 333,
 
@@ -31,12 +30,12 @@ $config['identity_switch.config'] = [
 		'cfg_lsize'					=> 34,
 
 		// Set logging level for 'logs/identity_switch.log'.
-		// 0 = Error messages (default) will be written to log file as well as to RoundCube error log file
-		// 1 = Exceution messages
-		// 2 = Additional debug mesages
+		// 0 = Error messages (default) will be written to log file as well as to RoundCube error log file.
+		// 1 = Log exceution messages.
+		// 2 = Log additional debug mesages.
 		'cfg_logging'				=> 0,
 
-		// Preference window when editing an identity
+		// Preference window when editing an identity.
 		// 0= Disabled
 		// 1= Simple view
 		// 2= Complex view
@@ -47,7 +46,7 @@ $config['identity_switch.config'] = [
 
 		// ------------------------------------------------------------------------------------------------------
 
-		// Default identity label name
+		// Default identity label name.
 		'isw_label'					=> '',
 
 		// Some new notification handling settings introduced by plugin
@@ -63,18 +62,22 @@ $config['identity_switch.config'] = [
 
 		// ------------------------------------------------------------------------------------------------------
 
-		// refresh interval
+		// refresh interval between new mail checks in seconds
 		'isw_refresh_interval'		=> 'default',
 		// check all folders
 		'isw_check_all_folders' 	=> 'default',
+		// only show specific settings for identity (filter out default values)
+		'isw_show_all_prefs'		=> false,
 
 		// Additional RoundCube configuration parameters. When switching to the matching identity,
 		// all parameters which were specified here or in config.inc.php will be handled by identity_switch.
 		// Please note:
-		// - These parameter will overide RoundCube settings.
-		// - If you specify 'default', configuration from RoundCube is used (parameter without "isw_" prefix).
+		// - These parameter will overide RoundCube settings. The RoundCube settings have all the same names
+		//   (without "isw_" prefix).
+		// - If you specify 'default', configuration from default login user is used.
 		// - If you do not specify parameter, no user specifc configuration will be applied.
-		// - Passwords must be in clear text. They will be encryted during loading of configuration.
+		// - Passwords must be in clear text. They will be encryted during loading of configuration
+		//   (not recommended in config.inc.php or defaults.inc.php).
 
 		// Some IMAP settings used during storage connection initialization
 
@@ -149,12 +152,26 @@ $config['identity_switch.config'] = [
 	// Configuration settings for other data types.
  	// Appropriate set of values is searched by mapping domain of e-mail (from identity) to e-mail.
 
+	// If you want to override global configuration parameters
+	//
+	// '*' => [
+	// 		'cfg_logging'				=> '2',
+	// ],
+
 	// Catch domain part of e-mail setting
 	//
 	// 'domain.tld' => [
 	//		'isw_imap_host' 			=> 'ssL://imap.another.tld:993',
 	//		'isw_smtp_host' 			=> 'tls://smtp.another.tld:465',
 	//		'isw_refresh_interval' 		=> 1000,
+	// ],
+
+
+	// Catch specific e-mail settings
+	//
+	// 'admin@example.net' 				=> [
+	//		'isw_imap_user'				=> 'YOUR-USER-ID',
+	//		'isw_imap_pass'				=> 'YOUR-PASSWORD',
 	// ],
 
 	// OAUth sample connection to Gmail
@@ -187,13 +204,6 @@ $config['identity_switch.config'] = [
 	//		'isw_smtp_port'				=> '587',
 	//		'isw_smtp_auth_type'		=> 'XOAUTH2',
 	//
-	// ],
-
-	// Catch specific e-mail settings
-	//
-	// 'admin@example.net' 				=> [
-	//		'isw_imap_user'				=> 'YOUR-USER-ID',
-	//		'isw_imap_pass'				=> 'YOUR-PASSWORD',
 	// ],
 
 ];

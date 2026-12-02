@@ -13,7 +13,7 @@ If you receive new mails, the number of new mails will be shown in identity sele
 ### Where to start ###
 * In settings interface create new identity.
 * Be sure to fill in the **Name of identity**. 
-* After you have created at least one identity you will see combobox instead of plain text field where your account name was displayed before. There you can switch between the identifities.
+* After you have created at least one identity your account name will be replaces by a combobox on mail view. There you can switch between the identities.
 
 ### Settings ###
 
@@ -29,14 +29,20 @@ There are some new setting available in `Preference` -> `Mailbox view`.
 * **Close desktop notification** - Specify how many seconds should be visible before it is automatically been closed.
 * **Play sound...** - Select this option, if you want a sound notification. Please be aware, that only sound will be played one time only, even if there are new mails for multiple identities available (until next new-mail check cycle is started). If you hear no sound playing, please check your browser settings, if auto-play of sound files is enabled.
 
-### Configuration ###
+### General plugin configuration ###
 
 * All plugin settings were defined in `default.inc.php`. For a descption about all supported **RoundCube** connection parameters please refer to `[base dir]/config/default.inc.php`. 
-* If you want to apply your own configurtion changes, please copy file `default.inc.php` to `config.inc.php` and change the preferences in this file.
-* All preferences will override **RoundCube** connection settings for active identity. 
-* Depending on configuration variable `cfg_typ` you'll see different option to edit when selecting a identity to edit. Either it is completely disabled or you may add **IMAP** and **SMTP** informations or you'll see a text box, allowing you to edit all connection paramaters in detail. 
-* Only `cfg_typ = 2`: All passwords were show as ●●●●●●●●. If you change your password by entering visible text, it will be encrypted immediately after you hit the **SAVE** button.
+* If you want to apply your own configurtion changes, please copy file `default.inc.php` to `config.inc.php` and change the preferences in this file. All preferences specified here will override **RoundCube** connection settings for your identities. 
 * If you want to change sound, icon or desktop icon, please change `alert.mp3`, `alert.ico` and `alert.gif` in directory `assets`.
+
+### Specific plugin configuration ###
+
+Plugin configuration variable `cfg_typ` is used to configure your `Identity` view:
+
+* The value **0** means there are no connection options available to modify. All configuration is done by `config.inc.php`. User can only modify options available in `General` and `Mailbox` preference view.
+* The value **1** means there are some **IMAP** and **SMTP** connection options available to be modified.
+* The value **2** means there are (depending on `isw_show_all_prefs`) some or all connection preferences avaiable to be edited in a text box. You can saftely remove all variable definitions you don't want to modify - before saving updates, all default preferences were deleted from your definitions (only specific preferences were saved). In the text box all passwords were show as ●●●●●●●●. If you change your password by entering visible text, it will be encrypted immediately after you hit the **SAVE** button. Otherwise, the previously saved password will be used. Tip: If you use default configuration, you'll see only those preferences, which differs to the defaults. If you want to see all available connection preferences for this identity, then add the line `isw_show_all_prefs = true;` in the text box and save identity. 
+
 
 ### Locking configuration ###
 
@@ -64,7 +70,7 @@ This plugin is released under the [GNU General Public License v3.0](https://www.
 
 ### Migration ###
 
-If you want to migrate plugin data from version 2.x, there is a small PHP script available. This can be called by entering`[URL]/plugin/identity_switch/identity_switch_migrate.php` in you favorite browser. You should then see at least two messages:
+If you want to migrate plugin data from version 2.x, there is a small PHP script available. This can be called by entering `[URL]/plugin/identity_switch/identity_switch_migrate.php` in you favorite browser. You should then see at least two messages:
 
 ```
 Trying to delete table "identity_switch"...
