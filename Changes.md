@@ -1,5 +1,9 @@
 # Changelog identity switch plugin
 
+## Release 3.1.2
+
+* Fixed issue #102
+
 ## Release 3.1.1
 
 * Only identity specific settings were saved (deleting all default settings before saving)

@@ -236,16 +236,28 @@ class identity_switch_cfg extends identity_switch_prefs
 			foreach ((array)json_decode($r['identity_switch_prefs'], true) as $k => $v)
 			{
 				self::set($iid, $k, $v);
-				if (is_array($v))
-				{
-					foreach ($v as $k1 => $v1)
-						self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
-										sprintf('%03d', $iid).': Updating configuration "['.$k.']['.$k1.'] = "'.$v1.'"');
-				} else
-					self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
-								sprintf('%03d', $iid).': Updating configuration "'.$k.'" = "'.$v.'"');
+				self::_log_conf($iid, $k, $v);
 			}
 		}
+	}
+
+	/**
+	 * 	Log configuration
+	 * 	@param array $arr
+	 */
+	private function _log_conf(int $iid, string $k, mixed $v): void
+	{
+		if (is_array($v))
+		{
+			foreach ($v as $k1 => $v1)
+				if (is_array($v1))
+					self::_log_conf($iid, $k1, $v1);
+				else
+					self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
+									sprintf('%03d', $iid).': Updating configuration "['.$k.']['.$k1.'] = "'.$v1.'"');
+		} else
+			self::write_log(__FILE__, __LINE__, self::LVL_DEBUG,
+							sprintf('%03d', $iid).': Updating configuration "'.$k.'" = "'.$v.'"');
 	}
 
 	/**
@@ -326,9 +338,13 @@ class identity_switch_cfg extends identity_switch_prefs
 		    return self::cache_read($sect)[$var];
 
 		// get variable?
-		if ($sect && $var && array_key_exists($var, $_SESSION[self::TABLE][$sect]))
-			return $_SESSION[self::TABLE][$sect][$var];
-
+		if ($sect && $var)
+		{
+			if (array_key_exists($var, $_SESSION[self::TABLE][$sect]))
+				return $_SESSION[self::TABLE][$sect][$var];
+			else
+				return null;
+		}
 		// get section?
 		elseif (isset($_SESSION[self::TABLE][$sect]))
 		    return is_int($sect) ? array_merge($_SESSION[self::TABLE][$sect], self::cache_read($sect)) :
