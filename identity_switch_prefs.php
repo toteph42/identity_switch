@@ -159,7 +159,7 @@ class identity_switch_prefs extends rcube_plugin
 	       	$args['record']['isw_smtp_user'] = $prefs['isw_smtp_user'];
 	       	if ($prefs['isw_smtp_pass'] == '%p')
 		        $args['record']['isw_smtp_pass'] = $prefs['isw_smtp_pass'];
-	       	elseif (strlen($prefs['isw_smtp_pass']))
+	       	elseif (!is_null($prefs['isw_smtp_pass']) && strlen($prefs['isw_smtp_pass']))
 	       		$args['record']['isw_smtp_pass'] = rcmail::get_instance()->decrypt($prefs['isw_smtp_pass']);
 			$args['record']['isw_smtp_host'] = $prefs['isw_smtp_host'];
 	        $args['record']['isw_smtp_port'] = $prefs['isw_smtp_port'];

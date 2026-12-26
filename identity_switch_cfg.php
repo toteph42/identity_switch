@@ -117,7 +117,24 @@ class identity_switch_cfg extends identity_switch_prefs
 			self::set($iid, 'isw_imap_auth', $_SESSION['storage_ssl']);
 			self::set($iid, 'isw_imap_language', '');
 			self::set($iid, 'isw_refresh_interval', $rc->config->get('refresh_interval'));
-			self::set($iid, 'isw_smtp_host', $rc->config->get('smtp_host'));
+			$h = $rc->config->get('smtp_host');
+			if ($p = strpos($h, '//'))
+			{
+				self::set($iid, 'isw_smtp_auth', substr($h, 0, $p - 1));
+				$h = substr($h, $p + 2);
+			}
+			else
+				self::set($iid, 'isw_smtp_auth', '');
+			if ($p = strpos($h, ':'))
+			{
+				self::set($iid, 'isw_smtp_port', substr($h, $p + 1));
+				$h = substr($h, 0, $p);
+			}
+			else
+				self::set($iid, 'isw_smtp_port', 25);
+			self::set($iid, 'isw_smtp_host', $h);
+			self::set($iid, 'isw_smtp_user', $rc->config->get('smtp_user'));
+			self::set($iid, 'isw_smtp_pass', $rc->config->get('smtp_pass'));
 		}
 
 		// load preferences

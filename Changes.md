@@ -1,5 +1,9 @@
 # Changelog identity switch plugin
 
+## Release 3.1.3
+
+* Fixed issue #104
+
 ## Release 3.1.2
 
 * Fixed issue #102
