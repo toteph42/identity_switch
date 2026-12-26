@@ -1,5 +1,10 @@
 # Changelog identity switch plugin
 
+## Release 3.1.5
+
+* Template update
+* License update
+
 ## Release 3.1.4
 
 * Fixed issue #104

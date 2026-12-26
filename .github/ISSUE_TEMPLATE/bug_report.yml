@@ -27,10 +27,15 @@ body:
       label: What version of PHP are you using?
       placeholder: "e.g., v8.5.12"
   - type: input
+    id: roundcube
+    attributes:
+      label: What version of RoundCube are you using?
+      placeholder: "e.g., v1.7.7"
+  - type: input
     id: version
     attributes:
       label: What version of plugin  are you using?
-      placeholder: "e.g., v1.3.99"
+      placeholder: "e.g., v1.3.4"
     validations:
       required: true
   - type: markdown
