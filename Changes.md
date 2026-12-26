@@ -1,5 +1,11 @@
 # Changelog identity switch plugin
 
+## Release 3.1.4
+
+* Fixed issue #104
+* Improved check for default setting
+* Added template for bug reporting
+
 ## Release 3.1.3
 
 * Fixed issue #104

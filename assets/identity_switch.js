@@ -1,7 +1,7 @@
 /*
  * 	Identity switch RoundCube Bundle
  *
- *	@copyright	(c) 2024 - 2026 Florian Daeumling, Germany. All right reserved
+ *	@copyright	(c) Florian Daeumling, Germany. All right reserved
  * 	@license 	https://www.gnu.org/licenses/gpl-3.0.en.html
  */
 

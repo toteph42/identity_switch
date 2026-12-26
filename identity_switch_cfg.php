@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * 	Identity switch RoundCube Bundle
  *
- *	@copyright	(c) 2024 - 2026 Florian Daeumling, Germany. All right reserved
+ *	@copyright	(c) Florian Daeumling, Germany. All right reserved
  * 	@license 	https://www.gnu.org/licenses/gpl-3.0.en.html
  */
 
@@ -40,11 +40,7 @@ class identity_switch_cfg extends identity_switch_prefs
 		$rc = rcmail::get_instance();
 
 		// load default config
-		foreach ( [ 'defaults.inc.php', 'config.inc.php' ] as $file)
-		{
-			parent::load_config($file);
-			self::$_defaults = array_replace_recursive(self::$_defaults, $rc->config->get('identity_switch.config', []));
-		}
+		self::_load_conf();
 
 		// save global configuration parameters
 		foreach (self::$_defaults as $key => $arr)
@@ -89,13 +85,28 @@ class identity_switch_cfg extends identity_switch_prefs
 	}
 
 	/**
+	 * 	Load configuration files
+	 */
+	private function _load_conf(): void
+	{
+		$rc = rcmail::get_instance();
+
+		// load default config
+		foreach ( [ 'defaults.inc.php', 'config.inc.php' ] as $file)
+		{
+			parent::load_config($file);
+			self::$_defaults = array_replace_recursive(self::$_defaults, $rc->config->get('identity_switch.config', []));
+		}
+	}
+
+	/**
 	 * 	Get configuration for identity
 	 *
 	 * 	@param 	int $iid
 	 * 	@param 	string $email
 	 *  @return array $rec
 	 */
-	protected function get_config(int $iid, string $email): array {
+	public function get_config(int $iid, string $email): array {
 
 		$rc = rcmail::get_instance();
 
@@ -190,6 +201,10 @@ class identity_switch_cfg extends identity_switch_prefs
 	{
 		$rc = rcmail::get_instance();
 
+		// static call frim identity_switch_prefs.php
+		if (!isset(self::$_defaults['*']))
+			self::_load_conf();
+
 		$cfg = self::$_defaults['*'];
 		$txt = 'catch all';
 		if (isset(self::$_defaults[$email]))
@@ -222,7 +237,7 @@ class identity_switch_cfg extends identity_switch_prefs
 			// load RoundCube default?
 			// we'll cannot use rcube_config, since RoundCube merges in user preferences and they may
 			// override system defaults (e.g. refresh_interval). So we take default value from default identity
-			if ($v == 'default')
+			if (gettype($v) == 'string' && $v === 'default')
 				$v = self::get($did, $k);
 			// encrypt passwords
 			elseif (strpos($k, 'pass') && $v != '%p')
@@ -260,6 +275,7 @@ class identity_switch_cfg extends identity_switch_prefs
 
 	/**
 	 * 	Log configuration
+	 *
 	 * 	@param array $arr
 	 */
 	private function _log_conf(int $iid, string $k, mixed $v): void

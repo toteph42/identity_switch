@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * 	Identity switch RoundCube Bundle
  *
- *	@copyright	(c) 2024 - 2026 Florian Daeumling, Germany. All right reserved
+ *	@copyright	(c) Florian Daeumling, Germany. All right reserved
  * 	@license 	https://www.gnu.org/licenses/gpl-3.0.en.html
  */
 
@@ -307,7 +307,7 @@ class identity_switch_prefs extends rcube_plugin
 		// saving identity data
 		$iid = !isset($args['id']) ? (int)identity_switch_cfg::get('cfg', 'iid') : (int)$args['id'];
 		if (!is_array($prefs = identity_switch_cfg::get($iid, null, false)))
-			$prefs = identity_switch_cfg::get_cfg($iid, $args['record']['email']);
+			$prefs = identity_switch_cfg::get_config($iid, $args['record']['email']);
 		$passw = [ $prefs['isw_imap_pass'], $prefs['isw_smtp_pass'] ];
 
 		// get list of locked preferences

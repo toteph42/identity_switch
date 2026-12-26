@@ -1,7 +1,7 @@
 --
 -- 	Identity switch RoundCube Bundle
 --
---	@copyright	(c) 2024 - 2026 Florian Daeumling, Germany. All right reserved
+--	@copyright	(c) Florian Daeumling, Germany. All right reserved
 -- 	@license 	https://github.com/toteph42/identity_switch2/blob/master/LICENSE
 --
 -- Created with: https://www.sqlines.com/online
